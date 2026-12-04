@@ -1,10 +1,11 @@
-function EventCard(props) {
+
+function EventCard({ title, date, location, price }) {
   return (
     <div>
-      <h2>{props.title}</h2>
-      <p>{props.date}</p>
-      <p>{props.location}</p>
-      <p>{props.price}</p>
+      <h2>{title}</h2>
+      <p>{date}</p>
+      <p>{location}</p>
+      <p>{price}</p>
     </div>
   );
 }
