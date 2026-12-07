@@ -1,12 +1,37 @@
 
-function PaginationControls() {
+function PaginationControls({
+  currentPage,
+  totalPages,
+  onPageChange,
+}) {
   return (
     <div className="pagination">
-      <button>Previous</button>
-      <button>1</button>
-      <button>2</button>
-      <button>3</button>
-      <button>Next</button>
+      <button
+        onClick={() => onPageChange(currentPage - 1)}
+        disabled={currentPage === 1}
+      >
+        Previous
+      </button>
+
+      {Array.from(
+        { length: totalPages },
+        (_, index) => index + 1
+      ).map((page) => (
+        <button
+          key={page}
+          onClick={() => onPageChange(page)}
+          disabled={currentPage === page}
+        >
+          {page}
+        </button>
+      ))}
+
+      <button
+        onClick={() => onPageChange(currentPage + 1)}
+        disabled={currentPage === totalPages}
+      >
+        Next
+      </button>
     </div>
   );
 }
