@@ -1,15 +1,17 @@
+
 import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 function ProtectedRoute({ children }) {
-  const isAuthenticated = localStorage.getItem('isLoggedIn');
+    const { isAuthenticated } = useAuth();
 
-  console.log("ProtectedRoute checking:", isAuthenticated);
+    console.log("ProtectedRoute checking:", isAuthenticated);
 
-  if (isAuthenticated !== 'true') {
-    return <Navigate to="/login" replace />;
-  }
+    if (isAuthenticated) { 
+        return <Navigate to="/login" replace />;
+    }
 
-  return children;
+    return children;
 }
 
 export default ProtectedRoute;
