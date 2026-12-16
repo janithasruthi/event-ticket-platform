@@ -5,7 +5,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 const mongoSanitizer = require("./middleware/mongoSanitizer");
-
+const connectDB = require("./config/db");
 const config = require("./config/env");
 const errorHandler = require("./middleware/errorHandler");
 
@@ -70,7 +70,13 @@ app.get("/api/health", (req, res) => {
 // 7. Error Handler – Keep this last
 app.use(errorHandler);
 
-// Start Server
-app.listen(config.port, () => {
-  console.log(`Server running on http://localhost:${config.port}`);
-});
+// Start Server only after MongoDB connects
+const startServer = async () => {
+  await connectDB();
+
+  app.listen(config.port, () => {
+    console.log(`Server running on http://localhost:${config.port}`);
+  });
+};
+
+startServer();

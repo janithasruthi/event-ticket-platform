@@ -7,7 +7,7 @@ function ProtectedRoute({ children }) {
 
     console.log("ProtectedRoute checking:", isAuthenticated);
 
-    if (isAuthenticated) { 
+    if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
     }
 
