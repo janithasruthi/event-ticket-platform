@@ -1,54 +1,45 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import EventCard from '../components/EventCard';
 import PaginationControls from '../components/PaginationControls';
+import api from '../Service/api';
 import './Events.css';
-
-const events = [
-    {
-        id: 1,
-        title: 'Tech Conference 2026',
-        date: 'December 15, 2026',
-        location: 'Chennai',
-        price: 499,
-        category: 'Technology'
-    },
-    {
-        id: 2,
-        title: 'Music Festival',
-        date: 'December 20, 2026',
-        location: 'Chennai',
-        price: 799,
-        category: 'Music'
-    },
-    {
-        id: 3,
-        title: 'Food Carnival',
-        date: 'December 25, 2026',
-        location: 'Bangalore',
-        price: 399,
-        category: 'Food'
-    },
-    {
-        id: 4,
-        title: 'College Fest',
-        date: 'December 30, 2026',
-        location: 'Coimbatore',
-        price: 299,
-        category: 'Education'
-    }
-];
 
 function Events() {
     const navigate = useNavigate();
 
+    const [events, setEvents] = useState([]);
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('All');
     const [currentPage, setCurrentPage] = useState(1);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
     const eventsPerPage = 2;
 
+    // Fetch events from MongoDB through Axios
+    useEffect(() => {
+        const fetchEvents = async () => {
+            try {
+                setLoading(true);
+
+                const response = await api.get('/events?limit=100');
+
+                setEvents(response.data.data);
+                setError('');
+            } catch (err) {
+                console.error('Error fetching events:', err);
+                setError('Unable to load events. Please try again.');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchEvents();
+    }, []);
+
+    // Search and category filtering
     const filteredEvents = events.filter((event) => {
         const matchesSearch = event.title
             .toLowerCase()
@@ -60,6 +51,7 @@ function Events() {
         return matchesSearch && matchesCategory;
     });
 
+    // Frontend pagination
     const totalPages = Math.ceil(
         filteredEvents.length / eventsPerPage
     );
@@ -71,13 +63,31 @@ function Events() {
         startIndex + eventsPerPage
     );
 
+    const formatDate = (date) => {
+        const parsedDate = new Date(date);
+
+        if (isNaN(parsedDate.getTime())) {
+            return date;
+        }
+
+        return parsedDate.toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        });
+    };
+
     return (
         <div className="event-directory-page">
 
             <div className="directory-heading">
-                <span className="directory-tag">DISCOVER EXPERIENCES</span>
+                <span className="directory-tag">
+                    DISCOVER EXPERIENCES
+                </span>
                 <h1>Event Directory</h1>
-                <p>Find events, explore experiences and make memories.</p>
+                <p>
+                    Find events, explore experiences and make memories.
+                </p>
             </div>
 
             <div className="directory-toolbar">
@@ -111,45 +121,57 @@ function Events() {
                 <span>{filteredEvents.length} events found</span>
             </div>
 
-            <div className="event-list">
-                {currentEvents.length > 0 ? (
-                    currentEvents.map((event) => (
-                        <div className="directory-event-card" key={event.id}>
-                            <div className="directory-card-top">
-                                <span className="directory-category">
-                                    {event.category}
-                                </span>
-                                <span className="directory-price">
-                                    ₹{event.price}
-                                </span>
-                            </div>
+            {loading ? (
+                <p>Loading events...</p>
+            ) : error ? (
+                <p className="directory-empty">{error}</p>
+            ) : (
+                <>
+                    <div className="event-list">
+                        {currentEvents.length > 0 ? (
+                            currentEvents.map((event) => (
+                                <div
+                                    className="directory-event-card"
+                                    key={event._id}
+                                >
+                                    <div className="directory-card-top">
+                                        <span className="directory-category">
+                                            {event.category}
+                                        </span>
 
-                            <EventCard
-                                title={event.title}
-                                date={event.date}
-                                location={event.location}
-                                price={event.price}
-                                onBook={() => navigate('/seats', {
-                                    state: { event }
-                                })}
+                                        <span className="directory-price">
+                                            ₹{event.price}
+                                        </span>
+                                    </div>
+
+                                    <EventCard
+                                        title={event.title}
+                                        date={formatDate(event.date)}
+                                        location={event.location}
+                                        price={event.price}
+                                        onBook={() => navigate('/seats', {
+                                            state: { event }
+                                        })}
+                                    />
+                                </div>
+                            ))
+                        ) : (
+                            <p className="directory-empty">
+                                No events found. Try another search.
+                            </p>
+                        )}
+                    </div>
+
+                    {totalPages > 0 && (
+                        <div className="directory-pagination">
+                            <PaginationControls
+                                currentPage={currentPage}
+                                totalPages={totalPages}
+                                onPageChange={setCurrentPage}
                             />
                         </div>
-                    ))
-                ) : (
-                    <p className="directory-empty">
-                        No events found. Try another search.
-                    </p>
-                )}
-            </div>
-
-            {totalPages > 0 && (
-                <div className="directory-pagination">
-                    <PaginationControls
-                        currentPage={currentPage}
-                        totalPages={totalPages}
-                        onPageChange={setCurrentPage}
-                    />
-                </div>
+                    )}
+                </>
             )}
 
         </div>

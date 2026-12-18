@@ -1,6 +1,7 @@
 
-const logger = require("./middleware/logger");
 const express = require("express");
+const logger = require("./middleware/logger");
+const eventRoutes = require("./routes/eventRoutes");
 const cors = require("cors");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
@@ -56,6 +57,8 @@ app.use(mongoSanitizer);
 // 6. Custom Request Logger
 app.use(logger);
 
+// Event API routes
+app.use("/api/events", eventRoutes);
 
 // Health Check API
 app.get("/api/health", (req, res) => {
@@ -65,7 +68,6 @@ app.get("/api/health", (req, res) => {
     environment: config.nodeEnv,
   });
 });
-
 
 // 7. Error Handler – Keep this last
 app.use(errorHandler);

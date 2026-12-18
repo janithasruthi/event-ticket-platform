@@ -35,11 +35,11 @@ availableTickets: {
   min: 0,
 
   validate: {
-    validator: function (value) {
-      return value <= this.totalTickets;
-    },
-    message: "Available tickets cannot exceed total tickets.",
+  validator: function (value) {
+    return value <= this.totalTickets;
   },
+  message: "Available tickets cannot exceed total tickets.",
+},
 },
 category: {
   type: String,
