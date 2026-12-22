@@ -1,16 +1,24 @@
 
 import { createContext, useContext, useState } from 'react';
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-    const [token, setToken] = useState(
-        localStorage.getItem('token')
-    );
 
-    const [user, setUser] = useState(
-        JSON.parse(localStorage.getItem('user')) || null
-    );
+    const [token, setToken] = useState(() => {
+        return localStorage.getItem('token');
+    });
+
+    const [user, setUser] = useState(() => {
+        try {
+            const storedUser = localStorage.getItem('user');
+            return storedUser ? JSON.parse(storedUser) : null;
+        } catch (error) {
+            console.error('Unable to load user data:', error);
+            localStorage.removeItem('user');
+            return null;
+        }
+    });
 
     const login = (userData, authToken) => {
         localStorage.setItem('token', authToken);
@@ -45,5 +53,5 @@ export function AuthProvider({ children }) {
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
-  return useContext(AuthContext);
+    return useContext(AuthContext);
 }

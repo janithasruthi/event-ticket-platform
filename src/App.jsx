@@ -1,8 +1,10 @@
 
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
+import Navbar from './components/Navbar';
 import ProtectedRoute from './routes/ProtectedRoute';
 import AdminRoute from './routes/AdminRoute';
+
 import SeatSelection from './pages/SeatSelection';
 import Home from './pages/Home';
 import Events from './pages/Events';
@@ -16,22 +18,16 @@ import Payment from './pages/Payment';
 function App() {
     return (
         <>
-            <nav className="main-navigation">
-                <Link to="/">Home</Link>
-                <Link to="/events">Events</Link>
-                <Link to="/signup">Signup</Link>
-                <Link to="/login">Login</Link>
-                
-                <Link to="/my-tickets">My Tickets</Link>
-            </nav>
+            <Navbar />
 
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/events" element={<Events />} />
                 <Route path="/login" element={<Login />} />
-                <Route path="/signup" element={<Signup />} />git diff --check
+                <Route path="/signup" element={<Signup />} />
                 <Route path="/seats" element={<SeatSelection />} />
                 <Route path="/payment" element={<Payment />} />
+
                 <Route
                     path="/checkout"
                     element={

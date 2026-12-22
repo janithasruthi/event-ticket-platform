@@ -22,34 +22,51 @@ function Login() {
         });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const normalizedEmail = formData.email.trim().toLowerCase();
+        try {
+            const response = await fetch(
+                'http://localhost:5000/api/auth/login',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: formData.email.trim().toLowerCase(),
+                        password: formData.password
+                    })
+                }
+            );
 
-        const userRole =
-            normalizedEmail === 'admin@eventhub.com'
-                ? 'admin'
-                : 'user';
+            const data = await response.json();
 
-        const demoUser = {
-            name: normalizedEmail.split('@')[0],
-            email: normalizedEmail,
-            role: userRole
-        };
+            if (!response.ok) {
+                alert(data.message || 'Login failed');
+                return;
+            }
 
-        const demoToken = 'demo-auth-token';
+            const loggedInUser = {
+                ...data.user,
+                role: data.user.email === 'admin@eventhub.com'
+                    ? 'admin'
+                    : 'user'
+            };
 
-        console.log('Demo Login User:', demoUser);
+            login(loggedInUser, data.token);
 
-        login(demoUser, demoToken);
+            alert('Login Successful!');
 
-        alert('Demo Login Successful!');
+            if (loggedInUser.role === 'admin') {
+                navigate('/admin');
+            } else {
+                navigate('/');
+            }
 
-        if (userRole === 'admin') {
-            navigate('/admin');
-        } else {
-            navigate('/');
+        } catch (error) {
+            console.error('Login error:', error);
+            alert('Unable to connect to server. Please try again.');
         }
     };
 
@@ -84,7 +101,7 @@ function Login() {
                                 value={formData.password}
                                 onChange={handleChange}
                                 required
-                                        />
+                            />
 
                             <button
                                 type="button"

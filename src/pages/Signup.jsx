@@ -1,10 +1,13 @@
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './Signup.css';
 
 function Signup() {
+    const navigate = useNavigate();
+
     const [showPassword, setShowPassword] = useState(false);
+
     const [formData, setFormData] = useState({
         name: '',
         email: '',
@@ -18,10 +21,40 @@ function Signup() {
         });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        alert('Signup form demo completed! Backend registration is not connected yet.');
+        try {
+            const response = await fetch(
+                'http://localhost:5000/api/auth/register',
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: formData.name.trim(),
+                        email: formData.email.trim().toLowerCase(),
+                        password: formData.password
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.message || 'Registration failed');
+                return;
+            }
+
+            alert('Account created successfully! Please log in.');
+
+            navigate('/login');
+
+        } catch (error) {
+            console.error('Signup error:', error);
+            alert('Unable to connect to server. Please try again.');
+        }
     };
 
     return (
@@ -64,7 +97,7 @@ function Signup() {
                                 value={formData.password}
                                 onChange={handleChange}
                                 required
-                                minLength={6}
+                                minLength={8}
                             />
 
                             <button
