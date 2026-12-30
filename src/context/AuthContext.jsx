@@ -20,17 +20,23 @@ export function AuthProvider({ children }) {
         }
     });
 
+    // Login
     const login = (userData, authToken) => {
+
         localStorage.setItem('token', authToken);
         localStorage.setItem('user', JSON.stringify(userData));
+        localStorage.setItem('userRole', userData.role);
 
         setToken(authToken);
         setUser(userData);
     };
 
+    // Logout
     const logout = () => {
+
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        localStorage.removeItem('userRole');
 
         setToken(null);
         setUser(null);
@@ -41,6 +47,7 @@ export function AuthProvider({ children }) {
             value={{
                 token,
                 user,
+                userRole: user?.role || null,
                 isAuthenticated: !!token,
                 login,
                 logout

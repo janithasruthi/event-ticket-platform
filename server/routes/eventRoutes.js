@@ -1,10 +1,14 @@
 
 const express = require("express");
 const Event = require("../models/Event");
+const authMiddleware = require("../middleware/authMiddleware");
+const adminMiddleware = require("../middleware/adminMiddleware");
 
 const router = express.Router();
 
+// ========================================
 // Validate event data
+// ========================================
 const validateEvent = (data) => {
   const requiredFields = [
     "title",
@@ -17,7 +21,6 @@ const validateEvent = (data) => {
     "category",
   ];
 
-  // Check required fields
   for (const field of requiredFields) {
     if (
       data[field] === undefined ||
@@ -28,7 +31,6 @@ const validateEvent = (data) => {
     }
   }
 
-  // Validate numeric fields
   if (typeof data.price !== "number" || data.price < 0) {
     return "Price must be a non-negative number";
   }
@@ -48,7 +50,6 @@ const validateEvent = (data) => {
     return "Available tickets cannot exceed total tickets";
   }
 
-  // Validate event category
   const allowedCategories = [
     "Technology",
     "Music",
@@ -63,13 +64,15 @@ const validateEvent = (data) => {
   return null;
 };
 
+// ========================================
 // GET all events with pagination
+// PUBLIC ROUTE
+// ========================================
 router.get("/", async (req, res, next) => {
   try {
     const page = Number(req.sanitizedQuery.page ?? 1);
     const limit = Number(req.sanitizedQuery.limit ?? 5);
 
-    // Validate pagination inputs
     if (
       !Number.isInteger(page) ||
       page < 1 ||
@@ -91,7 +94,6 @@ router.get("/", async (req, res, next) => {
       .limit(limit);
 
     const totalEvents = await Event.countDocuments();
-
     const totalPages = Math.ceil(totalEvents / limit);
 
     res.status(200).json({
@@ -107,7 +109,10 @@ router.get("/", async (req, res, next) => {
   }
 });
 
+// ========================================
 // GET a single event by ID
+// PUBLIC ROUTE
+// ========================================
 router.get("/:id", async (req, res, next) => {
   try {
     const event = await Event.findById(req.params.id);
@@ -128,90 +133,110 @@ router.get("/:id", async (req, res, next) => {
   }
 });
 
+// ========================================
 // POST - Create a new event
-router.post("/", async (req, res, next) => {
-  try {
-    const validationError = validateEvent(req.body);
+// ADMIN ONLY
+// ========================================
+router.post(
+  "/",
+  authMiddleware,
+  adminMiddleware,
+  async (req, res, next) => {
+    try {
+      const validationError = validateEvent(req.body);
 
-    if (validationError) {
-      return res.status(400).json({
-        success: false,
-        message: validationError,
+      if (validationError) {
+        return res.status(400).json({
+          success: false,
+          message: validationError,
+        });
+      }
+
+      const event = new Event(req.body);
+      const savedEvent = await event.save();
+
+      res.status(201).json({
+        success: true,
+        message: "Event created successfully!",
+        data: savedEvent,
       });
+    } catch (error) {
+      next(error);
     }
-
-    const event = new Event(req.body);
-
-    const savedEvent = await event.save();
-
-    res.status(201).json({
-      success: true,
-      message: "Event created successfully!",
-      data: savedEvent,
-    });
-  } catch (error) {
-    next(error);
   }
-});
+);
 
+// ========================================
 // PUT - Update an existing event
-router.put("/:id", async (req, res, next) => {
-  try {
-    const event = await Event.findById(req.params.id);
+// ADMIN ONLY
+// ========================================
+router.put(
+  "/:id",
+  authMiddleware,
+  adminMiddleware,
+  async (req, res, next) => {
+    try {
+      const event = await Event.findById(req.params.id);
 
-    if (!event) {
-      return res.status(404).json({
-        success: false,
-        message: "Event not found",
+      if (!event) {
+        return res.status(404).json({
+          success: false,
+          message: "Event not found",
+        });
+      }
+
+      Object.assign(event, req.body);
+
+      const validationError = validateEvent(event.toObject());
+
+      if (validationError) {
+        return res.status(400).json({
+          success: false,
+          message: validationError,
+        });
+      }
+
+      const updatedEvent = await event.save();
+
+      res.status(200).json({
+        success: true,
+        message: "Event updated successfully!",
+        data: updatedEvent,
       });
+    } catch (error) {
+      next(error);
     }
-
-    // Update only the fields provided
-    Object.assign(event, req.body);
-
-    // Validate the complete updated event
-    const validationError = validateEvent(event.toObject());
-
-    if (validationError) {
-      return res.status(400).json({
-        success: false,
-        message: validationError,
-      });
-    }
-
-    const updatedEvent = await event.save();
-
-    res.status(200).json({
-      success: true,
-      message: "Event updated successfully!",
-      data: updatedEvent,
-    });
-  } catch (error) {
-    next(error);
   }
-});
-  
- 
+);
+
+// ========================================
 // DELETE - Delete an existing event
-router.delete("/:id", async (req, res, next) => {
-  try {
-    const deletedEvent = await Event.findByIdAndDelete(req.params.id);
+// ADMIN ONLY
+// ========================================
+router.delete(
+  "/:id",
+  authMiddleware,
+  adminMiddleware,
+  async (req, res, next) => {
+    try {
+      const deletedEvent = await Event.findByIdAndDelete(req.params.id);
 
-    if (!deletedEvent) {
-      return res.status(404).json({
-        success: false,
-        message: "Event not found",
+      if (!deletedEvent) {
+        return res.status(404).json({
+          success: false,
+          message: "Event not found",
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Event deleted successfully!",
+        data: deletedEvent,
       });
+    } catch (error) {
+      next(error);
     }
-
-    res.status(200).json({
-      success: true,
-      message: "Event deleted successfully!",
-      data: deletedEvent,
-    });
-  } catch (error) {
-    next(error);
   }
-});
+);
 
 module.exports = router;

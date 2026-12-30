@@ -47,12 +47,17 @@ function Login() {
                 return;
             }
 
-            const loggedInUser = {
-                ...data.user,
-                role: data.user.email === 'admin@eventhub.com'
-                    ? 'admin'
-                    : 'user'
-            };
+           const loggedInUser = data.user;
+
+login(loggedInUser, data.token);
+
+alert('Login Successful!');
+
+if (loggedInUser.role === 'admin') {
+    navigate('/admin');
+} else {
+    navigate('/');
+}
 
             login(loggedInUser, data.token);
 

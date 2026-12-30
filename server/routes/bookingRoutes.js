@@ -126,19 +126,41 @@ router.post("/", authMiddleware, async (req, res, next) => {
 });
 
 // GET /api/bookings/my
+// GET /api/bookings/my
 router.get("/my", authMiddleware, async (req, res, next) => {
   try {
+    // 1. Get bookings from MySQL
     const bookings = await Booking.findByUserId(req.user.id);
+
+    // 2. Extract valid MongoDB ObjectIds
+    const eventIds = bookings
+      .map((booking) => booking.event_id)
+      .filter((id) => /^[0-9a-fA-F]{24}$/.test(id));
+
+    // 3. Fetch matching events from MongoDB
+    const events = await Event.find({
+      _id: { $in: eventIds },
+    }).lean();
+
+    // 4. Create event lookup map
+    const eventMap = new Map(
+      events.map((event) => [event._id.toString(), event])
+    );
+
+    // 5. Combine MySQL bookings and MongoDB events
+    const enrichedBookings = bookings.map((booking) => ({
+      ...booking,
+      event: eventMap.get(booking.event_id) || null,
+    }));
 
     return res.status(200).json({
       success: true,
-      count: bookings.length,
-      data: bookings,
+      count: enrichedBookings.length,
+      data: enrichedBookings,
     });
 
   } catch (error) {
     next(error);
   }
 });
-
 module.exports = router;

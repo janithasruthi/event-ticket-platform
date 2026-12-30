@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import EventCard from '../components/EventCard';
 import PaginationControls from '../components/PaginationControls';
-import api from '../Service/api';
+import { getEvents } from '../Service/eventService';
 import './Events.css';
 
 function Events() {
@@ -13,20 +13,26 @@ function Events() {
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('All');
     const [currentPage, setCurrentPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalEvents, setTotalEvents] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
     const eventsPerPage = 2;
 
-    // Fetch events from MongoDB through Axios
     useEffect(() => {
         const fetchEvents = async () => {
             try {
                 setLoading(true);
 
-                const response = await api.get('/events?limit=100');
+                const response = await getEvents(
+                    currentPage,
+                    eventsPerPage
+                );
 
-                setEvents(response.data.data);
+                setEvents(response.data || []);
+                setTotalPages(response.totalPages || 1);
+                setTotalEvents(response.totalEvents || 0);
                 setError('');
             } catch (err) {
                 console.error('Error fetching events:', err);
@@ -37,9 +43,8 @@ function Events() {
         };
 
         fetchEvents();
-    }, []);
+    }, [currentPage]);
 
-    // Search and category filtering
     const filteredEvents = events.filter((event) => {
         const matchesSearch = event.title
             .toLowerCase()
@@ -50,18 +55,6 @@ function Events() {
 
         return matchesSearch && matchesCategory;
     });
-
-    // Frontend pagination
-    const totalPages = Math.ceil(
-        filteredEvents.length / eventsPerPage
-    );
-
-    const startIndex = (currentPage - 1) * eventsPerPage;
-
-    const currentEvents = filteredEvents.slice(
-        startIndex,
-        startIndex + eventsPerPage
-    );
 
     const formatDate = (date) => {
         const parsedDate = new Date(date);
@@ -84,7 +77,9 @@ function Events() {
                 <span className="directory-tag">
                     DISCOVER EXPERIENCES
                 </span>
+
                 <h1>Event Directory</h1>
+
                 <p>
                     Find events, explore experiences and make memories.
                 </p>
@@ -95,18 +90,12 @@ function Events() {
                     type="text"
                     placeholder="Search events..."
                     value={search}
-                    onChange={(e) => {
-                        setSearch(e.target.value);
-                        setCurrentPage(1);
-                    }}
+                    onChange={(e) => setSearch(e.target.value)}
                 />
 
                 <select
                     value={category}
-                    onChange={(e) => {
-                        setCategory(e.target.value);
-                        setCurrentPage(1);
-                    }}
+                    onChange={(e) => setCategory(e.target.value)}
                 >
                     <option value="All">All Categories</option>
                     <option value="Technology">Technology</option>
@@ -118,7 +107,7 @@ function Events() {
 
             <div className="directory-results">
                 <h2>Explore Events</h2>
-                <span>{filteredEvents.length} events found</span>
+                <span>{totalEvents} events available</span>
             </div>
 
             {loading ? (
@@ -128,8 +117,8 @@ function Events() {
             ) : (
                 <>
                     <div className="event-list">
-                        {currentEvents.length > 0 ? (
-                            currentEvents.map((event) => (
+                        {filteredEvents.length > 0 ? (
+                            filteredEvents.map((event) => (
                                 <div
                                     className="directory-event-card"
                                     key={event._id}
@@ -149,20 +138,22 @@ function Events() {
                                         date={formatDate(event.date)}
                                         location={event.location}
                                         price={event.price}
-                                        onBook={() => navigate('/seats', {
-                                            state: { event }
-                                        })}
+                                        onBook={() =>
+                                            navigate('/seats', {
+                                                state: { event }
+                                            })
+                                        }
                                     />
                                 </div>
                             ))
                         ) : (
                             <p className="directory-empty">
-                                No events found. Try another search.
+                                No events found on this page.
                             </p>
                         )}
                     </div>
 
-                    {totalPages > 0 && (
+                    {totalPages > 1 && (
                         <div className="directory-pagination">
                             <PaginationControls
                                 currentPage={currentPage}
@@ -173,7 +164,6 @@ function Events() {
                     )}
                 </>
             )}
-
         </div>
     );
 }

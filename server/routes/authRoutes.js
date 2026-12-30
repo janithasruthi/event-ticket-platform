@@ -14,7 +14,6 @@ router.post("/register", async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    // Validate required fields
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -45,7 +44,6 @@ router.post("/register", async (req, res) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Check existing user
     const [existingUsers] = await pool.execute(
       "SELECT id FROM Users WHERE email = ?",
       [normalizedEmail]
@@ -58,10 +56,9 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Insert user
+    // New registrations use the database default role: user.
     const [result] = await pool.execute(
       "INSERT INTO Users (name, email, password) VALUES (?, ?, ?)",
       [name.trim(), normalizedEmail, hashedPassword]
@@ -74,8 +71,10 @@ router.post("/register", async (req, res) => {
         id: result.insertId,
         name: name.trim(),
         email: normalizedEmail,
+        role: "user",
       },
     });
+
   } catch (error) {
     console.error("Registration error:", error.message);
 
@@ -93,7 +92,6 @@ router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Validate required fields
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -108,10 +106,12 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // Find user
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Fetch role along with user details.
     const [users] = await pool.execute(
-      "SELECT id, name, email, password FROM Users WHERE email = ?",
-      [email.trim().toLowerCase()]
+      "SELECT id, name, email, password, role FROM Users WHERE email = ?",
+      [normalizedEmail]
     );
 
     if (users.length === 0) {
@@ -123,7 +123,6 @@ router.post("/login", async (req, res) => {
 
     const user = users[0];
 
-    // Verify password
     const isPasswordValid = await bcrypt.compare(
       password,
       user.password
@@ -136,16 +135,16 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // Check JWT configuration
     if (!process.env.JWT_SECRET) {
       throw new Error("JWT_SECRET is not configured");
     }
 
-    // Generate JWT
+    // Generate JWT with role.
     const token = jwt.sign(
       {
         id: user.id,
         email: user.email,
+        role: user.role,
       },
       process.env.JWT_SECRET,
       {
@@ -161,8 +160,10 @@ router.post("/login", async (req, res) => {
         id: user.id,
         name: user.name,
         email: user.email,
+        role: user.role,
       },
     });
+
   } catch (error) {
     console.error("Login error:", error.message);
 
@@ -174,12 +175,12 @@ router.post("/login", async (req, res) => {
 });
 
 // ========================================
-// GET /api/auth/profile (Protected)
+// GET /api/auth/profile
 // ========================================
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
     const [users] = await pool.execute(
-      "SELECT id, name, email FROM Users WHERE id = ?",
+      "SELECT id, name, email, role FROM Users WHERE id = ?",
       [req.user.id]
     );
 
@@ -194,6 +195,7 @@ router.get("/profile", authMiddleware, async (req, res) => {
       success: true,
       user: users[0],
     });
+
   } catch (error) {
     console.error("Profile error:", error.message);
 
