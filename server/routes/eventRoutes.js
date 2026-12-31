@@ -1,10 +1,18 @@
 
 const express = require("express");
+const mongoose = require("mongoose");
 const Event = require("../models/Event");
 const authMiddleware = require("../middleware/authMiddleware");
 const adminMiddleware = require("../middleware/adminMiddleware");
 
 const router = express.Router();
+
+// ========================================
+// Validate MongoDB Event ID
+// ========================================
+const validateEventId = (id) => {
+  return mongoose.isValidObjectId(id);
+};
 
 // ========================================
 // Validate event data
@@ -115,6 +123,13 @@ router.get("/", async (req, res, next) => {
 // ========================================
 router.get("/:id", async (req, res, next) => {
   try {
+    if (!validateEventId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid event ID",
+      });
+    }
+
     const event = await Event.findById(req.params.id);
 
     if (!event) {
@@ -176,6 +191,13 @@ router.put(
   adminMiddleware,
   async (req, res, next) => {
     try {
+      if (!validateEventId(req.params.id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid event ID",
+        });
+      }
+
       const event = await Event.findById(req.params.id);
 
       if (!event) {
@@ -219,6 +241,13 @@ router.delete(
   adminMiddleware,
   async (req, res, next) => {
     try {
+      if (!validateEventId(req.params.id)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid event ID",
+        });
+      }
+
       const deletedEvent = await Event.findByIdAndDelete(req.params.id);
 
       if (!deletedEvent) {
